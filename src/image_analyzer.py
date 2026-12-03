@@ -27,7 +27,7 @@ def get_ocr_reader():
 def get_ai_detector():
     return pipeline(   #классификатор
         "image-classification",
-        model="umm-maybe/AI-image-detector",
+        model="haywoodsloan/ai-image-detector-deploy",
         device=-1
     )
 
@@ -131,30 +131,95 @@ def check_compression(image):
             "blockiness_ratio": None
         }
 
-    #разность яркости соседних пикселей
-    diff = np.abs(np.diff(gray, axis=1))
-    #границы блоков JPEG размером 8 пикселей
-    boundary = diff[:, 7::8]
+    #разность яркости по двум направлениям
+    diff_x = np.abs(np.diff(gray, axis=1))
+    diff_y = np.abs(np.diff(gray, axis=0))
 
-    mask = np.ones(diff.shape[1], dtype=bool)
-    mask[7::8] = False
-    inside = diff[:, mask]
+    #границы блоков JPEG
+    boundary_x = diff_x[:, 7::8]
+    boundary_y = diff_y[7::8, :]
 
-    if boundary.size == 0 or inside.size == 0:
-        return {
-            "applicable": False,
-            "blockiness_ratio": None
-        }
+    #пиксели внутри блоков
+    mask_x = np.ones(diff_x.shape[1], dtype=bool)
+    mask_x[7::8] = False
 
-    ratio = float(
-        boundary.mean() / (inside.mean() + 1e-6)
-    )
+    mask_y = np.ones(diff_y.shape[0], dtype=bool)
+    mask_y[7::8] = False
+
+    inside_x = diff_x[:, mask_x]
+    inside_y = diff_y[mask_y, :]
+
+    #вычисляем отношения перепадов яркости
+    ratio_x = boundary_x.mean() / (inside_x.mean() + 1e-6)
+    ratio_y = boundary_y.mean() / (inside_y.mean() + 1e-6)
+
+    ratio = (ratio_x + ratio_y) / 2
 
     return {
         "applicable": True,
-        "blockiness_ratio": round(ratio, 4)
+        "blockiness_ratio": round(float(ratio), 4),
+        "horizontal_ratio": round(float(ratio_x), 4),
+        "vertical_ratio": round(float(ratio_y), 4)
     }
 
+#частотный анализ изображения
+def check_frequency(image):
+    #переводим изображение в оттенки серого
+    gray = np.array(image.convert("L"), dtype=np.float32)
+
+    #приводим изображения к одинаковому размеру
+    gray = cv2.resize(gray, (256, 256))
+
+    #убираем среднюю яркость
+    gray = gray - gray.mean()
+
+    #быстрое преобразование фурье
+    fft = np.fft.fft2(gray)
+    fft_shift = np.fft.fftshift(fft)
+
+    #получаем частотный спектр
+    spectrum = np.log1p(np.abs(fft_shift))
+
+    #энергия частот
+    power = np.abs(fft_shift) ** 2
+
+    y, x = np.indices(power.shape)
+    radius = np.sqrt((x - 128)**2 + (y - 128)**2)
+
+    #разделяем частоты на низкие, средние и высокие
+    low = power[radius < 32].sum()
+
+    medium = power[
+        (radius >= 32) & (radius < 64)
+    ].sum()
+
+    high = power[radius >= 64].sum()
+
+    total = low + medium + high + 1e-10
+
+    return {
+        "frequency_mean": round(float(spectrum.mean()), 6),
+        "frequency_std": round(float(spectrum.std()), 6),
+        "low_frequency_ratio": round(float(low / total), 6),
+        "medium_frequency_ratio": round(float(medium / total), 6),
+        "high_frequency_ratio": round(float(high / total), 6)
+    }
+
+#анализ остаточного шума изображения
+def check_noise(image):
+    gray = np.array(image.convert("L"), dtype=np.float32)
+
+    #сглаживаем изображение
+    blurred = cv2.GaussianBlur(gray, (5, 5), 0)
+
+    #выделяем остаточный шум
+    residual = gray - blurred
+
+    return {
+        "noise_mean": round(float(np.abs(residual).mean()), 6),
+        "noise_std": round(float(residual.std()), 6),
+        "noise_variance": round(float(residual.var()), 6)
+    }
 
 #проверка C2PA через внешнюю утилиту
 def check_c2pa(raw, image_format):
@@ -238,6 +303,8 @@ def analyze_image(image_source):
 
     exif = check_exif(image)
     compression = check_compression(image)
+    frequency = check_frequency(image)
+    noise = check_noise(image)
     c2pa = check_c2pa(raw, image.format)
 
     result = {
@@ -258,6 +325,8 @@ def analyze_image(image_source):
 
         "exif": exif,
         "compression": compression,
+        "frequency": frequency,
+        "noise": noise,
         "c2pa": c2pa,
         "cached": False
     }

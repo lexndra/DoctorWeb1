@@ -244,40 +244,38 @@ def _collect_hidden_tags(soup: BeautifulSoup) -> Dict[int, Tuple[Tag, Set[str]]]
     return hidden
 
 
-def _is_inside_hidden(tag: Tag, hidden_ids: Set[int]) -> bool:
-    current: Optional[Tag] = tag
-    while isinstance(current, Tag):
-        if id(current) in hidden_ids:
-            return True
-        current = current.parent if isinstance(current.parent, Tag) else None
-    return False
-
-
 def _extract_visible_text(soup: BeautifulSoup, hidden_ids: Set[int]) -> str:
     """Извлечь текст, который должен быть видим пользователю."""
 
-    ignored_parents = {"style", "script", "noscript", "template", "head", "title"}
-    pieces: List[str] = []
+    ignored = {"style", "script", "noscript", "template", "head", "title"}
+    blocks = set("address article aside blockquote br div dl dt dd fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section table tr td th ul".split())
+    lines, parts = [], []
 
-    for node in soup.find_all(string=True):
-        if not isinstance(node, NavigableString):
-            continue
-        if isinstance(node, (Comment, Doctype, Declaration)):
-            continue
+    def flush():
+        line = _clean_text("".join(parts))
+        if line:
+            lines.append(line)
+        parts.clear()
 
-        parent = node.parent
-        if not isinstance(parent, Tag):
-            continue
-        if parent.name in ignored_parents:
-            continue
-        if _is_inside_hidden(parent, hidden_ids):
-            continue
-
-        text = _clean_text(str(node))
-        if text:
-            pieces.append(text)
-
-    return "\n".join(pieces)
+    # Обходим дерево без рекурсии. Пробелы внутри строки берём из исходного текста.
+    stack = [iter(soup.children)]
+    while stack:
+        node = next(stack[-1], None)
+        if node is None:
+            stack.pop()
+        elif node is False:
+            flush()
+        elif isinstance(node, Tag):
+            if node.name in ignored or id(node) in hidden_ids:
+                continue
+            if node.name in blocks:
+                flush()
+                stack.append(iter([False]))
+            stack.append(iter(node.children))
+        elif isinstance(node, NavigableString) and not isinstance(node, (Comment, Doctype, Declaration)):
+            parts.append(str(node))
+    flush()
+    return "\n".join(lines)
 
 
 def analyze_html(html: str) -> HtmlAnalysisResult:

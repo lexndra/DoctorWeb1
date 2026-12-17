@@ -2,11 +2,11 @@
 """Интерфейс командной строки DW-1 (п. 4.8.1 ТЗ).
 
 Команды:
-  prepare-data   загрузка исходных корпусов (Enron, LLMTrace) → data/raw
-  generate       генерация писем локальной LLM (OpenAI-совместимый API) → data/generated
-  build-dataset  валидация, дедупликация, разбиение train/val/test, архив → data/dataset/<версия>
-  train          обучение метода на признаках + калибровка порогов на val → models/
-  evaluate       расчёт всех метрик ТЗ на test → results/metrics/
+  prepare-data   загрузка исходных корпусов (Enron, LLMTrace)  data/raw
+  generate       генерация писем локальной LLM (OpenAI-совместимый API)  data/generated
+  build-dataset  валидация, дедупликация, разбиение train/val/test, архив  data/dataset/<версия>
+  train          обучение метода на признаках + калибровка порогов на val  models/
+  evaluate       расчёт всех метрик ТЗ на test  results/metrics/
   analyze        анализ одного письма (EML / HTML / текст): индекс, вердикт, объяснение, JSON
   batch          пакетный анализ каталога: JSON по каждому письму + сводный JSON
 
@@ -54,7 +54,10 @@ def cmd_analyze(args):
     else:
         report = pipe.analyze_direct_text(text=args.text, subject=args.subject)
     color = RED if report.overall_ai_index >= report.threshold else GREEN
-    print(f"\n{BOLD}Индекс AI-генерации:{RESET} {color}{report.overall_ai_index:.3f}{RESET} (порог {report.threshold:.3f})")
+    if report.assessment_status == "ok":
+        print(f"\n{BOLD}Индекс AI-генерации:{RESET} {color}{report.overall_ai_index:.3f}{RESET} (порог {report.threshold:.3f})")
+    else:
+        print("Индекс AI-генерации не рассчитан")
     print(f"{BOLD}Вердикт:{RESET} {color}{report.verdict}{RESET}")
     print(f"{BOLD}Объяснение:{RESET}\n{report.explanation}")
     print(f"\nВремя анализа: {time.time() - t0:.2f} c")
@@ -87,9 +90,10 @@ def cmd_batch(args):
                 d = pipe.analyze_email(f).to_dict()
                 d["file_path"] = str(rel)
                 out_file.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
-            is_ai = d["overall_ai_index"] >= d["threshold"]
+            assessed = d.get("assessment_status", "ok") == "ok"
+            is_ai = assessed and d["verdict"].startswith("Сгенерировано")
             ai += is_ai
-            summary.append({"file": str(rel), "folder": rel.parts[0] if len(rel.parts) > 1 else "", "overall_ai_index": d["overall_ai_index"],
+            summary.append({"assessed": assessed, "is_ai": is_ai, "file": str(rel), "folder": rel.parts[0] if len(rel.parts) > 1 else "", "overall_ai_index": d["overall_ai_index"],
                             "verdict": d["verdict"], "ai_zones": d["ai_zones_detected"], "prompt_leakage": bool(d.get("prompt_leakage")),
                             "hidden_elements": d["html_signals"].get("hidden_elements_count", 0)})
         except Exception as e:  # повреждённое письмо не прерывает пакет (п. 4.1.1.3)
@@ -102,14 +106,15 @@ def cmd_batch(args):
     for s in summary:
         b = by_folder.setdefault(s["folder"] or "(корень)", {"total": 0, "ai": 0, "prompt_leakage": 0})
         b["total"] += 1
-        b["ai"] += s["overall_ai_index"] >= pipe.threshold
+        b["ai"] += s["is_ai"]
         b["prompt_leakage"] += s["prompt_leakage"]
-    res = {"directory": str(src_dir), "method": pipe.method, "threshold": pipe.threshold, "total_files": len(files),
-           "processed": len(summary), "errors_count": len(errors), "ai_count": int(ai), "human_count": len(summary) - int(ai),
+    unknown = sum(not item["assessed"] for item in summary)
+    res = {"insufficient_data_count": unknown, "directory": str(src_dir), "method": pipe.method, "threshold": pipe.threshold, "total_files": len(files),
+           "processed": len(summary), "errors_count": len(errors), "ai_count": int(ai), "human_count": len(summary) - int(ai) - unknown,
            "elapsed_seconds": round(el, 2), "sec_per_email": round(el / max(1, len(files)), 4), "by_folder": by_folder,
            "errors": errors, "emails": summary}
     (out_dir / "summary.json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"\nОбработано {len(summary)}/{len(files)} (ошибок {len(errors)}) за {el:.1f} c; AI: {ai}, человек: {len(summary) - ai}")
+    print(f"\nОбработано {len(summary)}/{len(files)} (ошибок {len(errors)}) за {el:.1f} c; AI: {ai}, человек: {len(summary) - ai - unknown}, без оценки: {unknown}")
     for k, v in by_folder.items():
         print(f"  {k}: {v['ai']}/{v['total']} признаны AI, утечка промпта: {v['prompt_leakage']}")
     print(f"Сводный JSON: {out_dir / 'summary.json'}; по письмам: {out_dir / 'emails'}")

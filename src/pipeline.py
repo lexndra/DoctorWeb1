@@ -89,6 +89,7 @@ class EmailDetectionReport:
     prompt_leakage: List[str] = field(default_factory=list)
     explanation_threshold: float = 0.0
     language: str = ""
+    assessment_status: str = "ok"
 
     def to_dict(self) -> Dict[str, object]:
         return {
@@ -113,6 +114,7 @@ class EmailDetectionReport:
             "prompt_leakage": self.prompt_leakage,
             "explanation_threshold": round(self.explanation_threshold, 4),
             "language": self.language,
+            "assessment_status": self.assessment_status,
         }
 
     def to_json(self, indent: int = 2) -> str:
@@ -234,7 +236,11 @@ class EmailAnalysisPipeline:
         img_scores = [i.ai_probability for i in img_results if i.ai_probability is not None]
         text_prob = det.prob
         index = text_prob
-        if img_scores:
+        if not body_text.strip() and subject:
+            text_prob = index = sub_out.prob
+        if img_scores and not (body_text.strip() or subject):
+            index = max(img_scores)
+        elif img_scores:
             w = self.settings.weight_images
             index = (1 - w) * text_prob + w * max(img_scores)
         hidden = list(html_analysis.hidden_texts) if html_analysis is not None else []
@@ -253,6 +259,12 @@ class EmailAnalysisPipeline:
         html_signals = {k: mask[k] for k in ("hidden_elements_count", "suspicious_links_count", "forms_count",
                                               "password_fields_count", "iframes_count")}
         html_signals["hidden_texts"] = [h[:300] for h in hidden[:5]]
+        if html_analysis is not None:
+            for field_name in ("links_total", "scripts_count", "meta_refresh_count", "images_count"):
+                html_signals[field_name] = getattr(html_analysis, field_name)
+            html_signals["hidden_reasons"] = sorted({
+                reason for item in html_analysis.hidden_elements for reason in item.reasons
+            })[:30]
         evasion = {"zero_width_chars_count": mask["zero_width_chars_count"], "hidden_text_chars": mask["hidden_text_chars"]}
 
         reasons = self._reasons(det, zone_results, img_results, leaks, mask, sentences, full_text, thr)
@@ -267,7 +279,18 @@ class EmailAnalysisPipeline:
             expl += "Ни одна зона не превысила порог локализации.\n"
         expl += "Ключевые факторы:\n" + "\n".join(f"• {r}" for r in reasons)
 
+        status = "ok"
+        if not (body_text.strip() or subject or img_scores or leaks):
+            status = "insufficient_data"
+            verdict = "Недостаточно данных"
+            reasons = ["Нет доступного текста или оценки изображений."]
+            expl = "Оценка происхождения невозможна. " + reasons[0]
+        elif not body_text.strip():
+            sources = [name for name, present in (("тема", subject), ("изображения", img_scores),
+                       ("признаки промпта", leaks)) if present]
+            expl = f"{verdict}. Индекс {index:.2f}. Источники оценки — " + ", ".join(sources) + "."
         return EmailDetectionReport(
+            assessment_status=status,
             file_id=file_id, file_path=file_path, metadata=metadata, overall_ai_index=index, verdict=verdict,
             threshold=thr, ai_zones_detected=ai_zones, zones=zone_results, images=img_results,
             html_signals=html_signals, evasion_signals=evasion, explanation=expl, reasons=reasons,
@@ -319,8 +342,6 @@ class EmailAnalysisPipeline:
         if not path.exists():
             raise FileNotFoundError(f"EML файл '{path}' не найден")
         data = parse_eml(path, analyze_images=False)
-        if not (data["visible_text"] or "").strip() and not (data["subject"] or "").strip():
-            raise ValueError("в письме нет ни темы, ни текстовой части")
         meta = {"subject": data["subject"], "sender": data["from"], "date": data["date"]}
         return self._analyze(path.stem, str(path), data["subject"], data["visible_text"], meta,
                              data["html_analysis"], data["images"], raw_text=(data["plain_text"] or "") + (data["html"] or ""))

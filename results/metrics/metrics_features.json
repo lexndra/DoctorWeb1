@@ -1,0 +1,231 @@
+{
+  "method": "features",
+  "n_test": 2047,
+  "threshold": 0.5108,
+  "threshold_by_lang": {
+    "en": 0.3319,
+    "ru": 0.6248
+  },
+  "sentence_threshold": 0.2,
+  "calibration_source": "val",
+  "sec_per_text": 0.0014,
+  "roc_auc": 0.9079199917172394,
+  "roc_auc_ci95": {
+    "low": 0.8954995757718788,
+    "high": 0.9204444759648056,
+    "width": 0.024944900192926833,
+    "iters": 1000
+  },
+  "roc_auc_ci_width": 0.024944900192926833,
+  "precision": 0.8828596037898363,
+  "recall": 0.8326563769293257,
+  "f1": 0.8570234113712375,
+  "accuracy": 0.8329262335124572,
+  "fpr_human": 0.16666666666666666,
+  "fpr_marketing": 0.020618556701030927,
+  "n_marketing_human": 97,
+  "roc_auc_partial": 0.8318687230989956,
+  "char_partial": {
+    "precision": 0.587043403262837,
+    "recall": 0.924342262559414,
+    "f1": 0.7180550138370387
+  },
+  "char_f1_partial": 0.7180550138370387,
+  "char_all_ai": {
+    "precision": 0.867330631423459,
+    "recall": 0.9410547955501309,
+    "f1": 0.9026899220201349
+  },
+  "zone_recall": 0.9740048740861088,
+  "masking": {
+    "zero_width": {
+      "roc_auc": 0.9078901259935331,
+      "recall": 0.8318440292445166
+    },
+    "homoglyphs": {
+      "roc_auc": 0.9083560312833501,
+      "recall": 0.8334687246141349
+    },
+    "typos": {
+      "roc_auc": 0.8948736480782404,
+      "recall": 0.8050365556458164
+    },
+    "casual_rewrite": {
+      "roc_auc": 0.9052947946034627,
+      "recall": 0.8277822908204712
+    }
+  },
+  "masking_auc_min": 0.8948736480782404,
+  "by_language": {
+    "en": {
+      "n": 1298,
+      "roc_auc": 0.920366776728649,
+      "precision": 0.882689556509299,
+      "recall": 0.842896174863388,
+      "f1": 0.8623340321453529,
+      "accuracy": 0.8482280431432974,
+      "fpr": 0.14487632508833923
+    },
+    "ru": {
+      "n": 749,
+      "roc_auc": 0.8747254509018036,
+      "precision": 0.8831168831168831,
+      "recall": 0.8176352705410822,
+      "f1": 0.8491155046826223,
+      "accuracy": 0.8064085447263017,
+      "fpr": 0.216
+    }
+  },
+  "by_email_type": {
+    "corporate": {
+      "n": 277,
+      "roc_auc": 0.9146730462519935,
+      "precision": 0.8,
+      "recall": 0.7017543859649122,
+      "f1": 0.7476635514018691,
+      "accuracy": 0.9025270758122743,
+      "fpr": 0.045454545454545456
+    },
+    "marketing": {
+      "n": 273,
+      "roc_auc": 0.9634489222118089,
+      "precision": 0.9878048780487805,
+      "recall": 0.9204545454545454,
+      "f1": 0.9529411764705882,
+      "accuracy": 0.9413919413919414,
+      "fpr": 0.020618556701030927
+    },
+    "text": {
+      "n": 1497,
+      "roc_auc": 0.8657394950221085,
+      "precision": 0.8690601900739177,
+      "recall": 0.8246492985971944,
+      "f1": 0.8462724935732647,
+      "accuracy": 0.8002672010688042,
+      "fpr": 0.24849699398797595
+    }
+  },
+  "by_source": {
+    "customer_case": {
+      "n": 144,
+      "roc_auc": null,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "accuracy": 1.0,
+      "fpr": null
+    },
+    "dw1_generated": {
+      "n": 89,
+      "roc_auc": null,
+      "precision": 1.0,
+      "recall": 0.651685393258427,
+      "f1": 0.7891156462585034,
+      "accuracy": 0.651685393258427,
+      "fpr": null
+    },
+    "enron_aeslc": {
+      "n": 220,
+      "roc_auc": null,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "accuracy": 0.9545454545454546,
+      "fpr": 0.045454545454545456
+    },
+    "enron_newsletters": {
+      "n": 97,
+      "roc_auc": null,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "accuracy": 0.979381443298969,
+      "fpr": 0.020618556701030927
+    },
+    "llmtrace_detection": {
+      "n": 1497,
+      "roc_auc": 0.8657394950221085,
+      "precision": 0.8690601900739177,
+      "recall": 0.8246492985971944,
+      "f1": 0.8462724935732647,
+      "accuracy": 0.8002672010688042,
+      "fpr": 0.24849699398797595
+    }
+  },
+  "email_matched": {
+    "n": 406,
+    "roc_auc": 0.8809059653351292,
+    "precision": 0.8285714285714286,
+    "recall": 0.651685393258427,
+    "f1": 0.7295597484276729,
+    "accuracy": 0.8940886699507389,
+    "fpr": 0.03785488958990536
+  },
+  "customer_case_recall": 1.0,
+  "customer_case_n": 144,
+  "recall_by_generation_method": {
+    "external_ai": 0.9394409937888198,
+    "external_mixed": 0.7269076305220884,
+    "full": 0.96,
+    "partial_append": 0.36363636363636365,
+    "partial_insert": 0.15384615384615385,
+    "partial_rewrite": 0.0,
+    "variation": 1.0
+  },
+  "tz_compliance": {
+    "roc_auc": {
+      "title": "ROC-AUC по бинарной метке",
+      "value": 0.9079199917172394,
+      "requirement": ">= 0.7",
+      "pass": true
+    },
+    "f1": {
+      "title": "F1-мера на калиброванном пороге",
+      "value": 0.8570234113712375,
+      "requirement": ">= 0.7",
+      "pass": true
+    },
+    "fpr_human": {
+      "title": "FPR на письмах, написанных человеком",
+      "value": 0.16666666666666666,
+      "requirement": "<= 0.2",
+      "pass": true
+    },
+    "fpr_marketing": {
+      "title": "FPR на легитимных маркетинговых рассылках",
+      "value": 0.020618556701030927,
+      "requirement": "<= 0.2",
+      "pass": true
+    },
+    "roc_auc_partial": {
+      "title": "ROC-AUC: частично сгенерированные vs человек",
+      "value": 0.8318687230989956,
+      "requirement": ">= 0.7",
+      "pass": true
+    },
+    "char_f1_partial": {
+      "title": "Локализация фрагментов, F1 по символам (частично сгенерированные)",
+      "value": 0.7180550138370387,
+      "requirement": ">= 0.6",
+      "pass": true
+    },
+    "zone_recall": {
+      "title": "Полнота выявления сгенерированных зон",
+      "value": 0.9740048740861088,
+      "requirement": "не предъявляется",
+      "pass": null
+    },
+    "masking_auc_min": {
+      "title": "Сохранность ROC-AUC при маскировке (минимум по сценариям)",
+      "value": 0.8948736480782404,
+      "requirement": "не предъявляется",
+      "pass": null
+    },
+    "roc_auc_ci_width": {
+      "title": "Ширина 95% ДИ ROC-AUC (бутстреп, 1000 итераций)",
+      "value": 0.024944900192926833,
+      "requirement": "не предъявляется",
+      "pass": null
+    }
+  }
+}

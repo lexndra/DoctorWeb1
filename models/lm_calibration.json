@@ -1,0 +1,19 @@
+{
+  "method": "lm",
+  "doc_threshold": 0.2632,
+  "doc_threshold_by_lang": {
+    "en": 0.2727,
+    "ru": 0.3836
+  },
+  "sentence_threshold": 0.425,
+  "calibrated_on": "val",
+  "val_metrics": {
+    "roc_auc": 0.9239212322813198,
+    "val_f1": 0.8958051420838972,
+    "val_fpr_human": 0.19665271966527198,
+    "val_fpr_marketing": 0.19444444444444445,
+    "constraints_met": true,
+    "max_fpr": 0.2,
+    "char_f1": 0.9119348581776583
+  }
+}

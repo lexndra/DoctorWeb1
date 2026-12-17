@@ -53,7 +53,7 @@ function showResult(report) {
     currentReport = report;
     document.getElementById('fileName').textContent = report.file_id || '—';
     document.getElementById('verdict').textContent = report.verdict || 'Нет данных';
-    document.getElementById('score').textContent = percent(report.overall_ai_index)
+    document.getElementById('score').textContent = report.assessment_status === 'insufficient_data' ? '—' : percent(report.overall_ai_index)
         + (report.threshold !== undefined ? ' (порог ' + percent(report.threshold) + ')' : '');
     document.getElementById('explanation').textContent = report.explanation || 'Пояснения нет.';
 
